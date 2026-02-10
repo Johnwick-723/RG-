@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Flappy Bird</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #70c5ce;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    #game {
+      position: relative;
+      width: 400px;
+      height: 500px;
+      background: #70c5ce;
+      overflow: hidden;
+      border: 3px solid #000;
+    }
+
+    #bird {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      background: yellow;
+      border-radius: 50%;
+      top: 200px;
+      left: 80px;
+    }
+
+    .pipe {
+      position: absolute;
+      width: 60px;
+      background: green;
+    }
+
+    .pipe.top {
+      top: 0;
+    }
+
+    .pipe.bottom {
+      bottom: 0;
+    }
+
+    #score {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 24px;
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 2px 2px #000;
+    }
+
+    #gameOver {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.6);
+      color: white;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      text-align: center;
+    }
+
+    #gameOver button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div id="game">
+  <div id="bird"></div>
+  <div id="score">0</div>
+
+  <div id="gameOver">
+    <h1>Game Over</h1>
+    <p id="finalScore"></p>
+    <button onclick="restartGame()">Restart</button>
+  </div>
+</div>
+
+<script>
+  const bird = document.getElementById("bird");
+  const game = document.getElementById("game");
+  const scoreEl = document.getElementById("score");
+  const gameOverScreen = document.getElementById("gameOver");
+  const finalScoreEl = document.getElementById("finalScore");
+
+  let birdY = 200;
+  let velocity = 0;
+  const gravity = 0.6;
+  const jump = -10;
+
+  let pipes = [];
+  let score = 0;
+  let gameRunning = true;
+
+  function gameLoop() {
+    if (!gameRunning) return;
+
+    velocity += gravity;
+    birdY += velocity;
+    bird.style.top = birdY + "px";
+
+    if (birdY < 0 || birdY > 470) {
+      endGame();
+    }
+
+    pipes.forEach((pipe, index) => {
+      pipe.x -= 2;
+      pipe.top.style.left = pipe.x + "px";
+      pipe.bottom.style.left = pipe.x + "px";
+
+      if (pipe.x + 60 < 0) {
+        pipe.top.remove();
+        pipe.bottom.remove();
+        pipes.splice(index, 1);
+        score++;
+        scoreEl.textContent = score;
+      }
+
+      if (checkCollision(pipe)) {
+        endGame();
+      }
+    });
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  function createPipe() {
+    if (!gameRunning) return;
+
+    const gap = 130;
+    const pipeTopHeight = Math.floor(Math.random() * 200) + 50;
+    const pipeBottomHeight = 500 - pipeTopHeight - gap;
+
+    const pipeTop = document.createElement("div");
+    const pipeBottom = document.createElement("div");
+
+    pipeTop.className = "pipe top";
+    pipeBottom.className = "pipe bottom";
+
+    pipeTop.style.height = pipeTopHeight + "px";
+    pipeBottom.style.height = pipeBottomHeight + "px";
+
+    pipeTop.style.left = "400px";
+    pipeBottom.style.left = "400px";
+
+    game.appendChild(pipeTop);
+    game.appendChild(pipeBottom);
+
+    pipes.push({
+      x: 400,
+      top: pipeTop,
+      bottom: pipeBottom
+    });
+  }
+
+  function checkCollision(pipe) {
+    const birdRect = bird.getBoundingClientRect();
+    const topRect = pipe.top.getBoundingClientRect();
+    const bottomRect = pipe.bottom.getBoundingClientRect();
+
+    return !(
+      birdRect.right < topRect.left ||
+      birdRect.left > topRect.right ||
+      birdRect.bottom < topRect.top ||
+      birdRect.top > topRect.bottom
+    ) || !(
+      birdRect.right < bottomRect.left ||
+      birdRect.left > bottomRect.right ||
+      birdRect.bottom < bottomRect.top ||
+      birdRect.top > bottomRect.bottom
+    );
+  }
+
+  function endGame() {
+    gameRunning = false;
+    gameOverScreen.style.display = "flex";
+    finalScoreEl.textContent = "Score: " + score;
+  }
+
+  function restartGame() {
+    pipes.forEach(p => {
+      p.top.remove();
+      p.bottom.remove();
+    });
+    pipes = [];
+    birdY = 200;
+    velocity = 0;
+    score = 0;
+    scoreEl.textContent = "0";
+    gameRunning = true;
+    gameOverScreen.style.display = "none";
+    gameLoop();
+  }
+
+  document.addEventListener("keydown", () => {
+    if (gameRunning) velocity = jump;
+  });
+
+  game.addEventListener("click", () => {
+    if (gameRunning) velocity = jump;
+  });
+
+  setInterval(createPipe, 1800);
+  gameLoop();
+</script>
+
+</body>
+</html>
